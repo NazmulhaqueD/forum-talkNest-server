@@ -31,8 +31,12 @@ async function run() {
         const database = client.db('talk-nest');
         const userCollections = database.collection('users')
 
-
-
+        app.post('/users', async (req, res) => {
+            const user = req.body;
+            const result = await userCollections.insertOne(user);
+            res.send(result)
+            console.log(user);
+        })
 
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. You successfully connected to MongoDB!");
@@ -42,3 +46,13 @@ async function run() {
     }
 }
 run().catch(console.dir);
+
+
+app.get('/', (req, res) => {
+    console.log('connected');
+    res.send('Forum')
+})
+
+app.listen(port, ()=>{
+    console.log('Forum connected port of: ', port); 
+})
