@@ -31,11 +31,22 @@ async function run() {
         const database = client.db('talk-nest');
         const userCollections = database.collection('users')
 
+        app.get('/user', async (req, res) => {
+            const email = req.query?.email;
+            const query = { email: email }
+            const result = await userCollections.findOne(query);
+            res.send(result);
+        });
+
         app.post('/users', async (req, res) => {
-            const user = req.body;
-            const result = await userCollections.insertOne(user);
-            res.send(result)
-            console.log(user);
+            const newUser = req.body;
+            const existingUser = await userCollections.findOne({ email: newUser?.email });
+            console.log(newUser);
+
+            if (!existingUser) {
+                const result = await userCollections.insertOne(newUser);
+                res.send(result)
+            }
         })
 
         await client.db("admin").command({ ping: 1 });
@@ -53,6 +64,6 @@ app.get('/', (req, res) => {
     res.send('Forum')
 })
 
-app.listen(port, ()=>{
-    console.log('Forum connected port of: ', port); 
+app.listen(port, () => {
+    console.log('Forum connected port of: ', port);
 })
