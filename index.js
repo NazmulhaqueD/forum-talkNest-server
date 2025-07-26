@@ -29,7 +29,8 @@ async function run() {
     try {
 
         const database = client.db('talk-nest');
-        const userCollections = database.collection('users')
+        const userCollections = database.collection('users');
+        const postCollections = database.collection('posts');
 
         app.get('/user', async (req, res) => {
             const email = req.query?.email;
@@ -47,6 +48,13 @@ async function run() {
                 const result = await userCollections.insertOne(newUser);
                 res.send(result)
             }
+        })
+
+        // user's posts api 
+        app.post('/posts', async (req, res) => {
+            const newPost = req.body;
+            const result = await postCollections.insertOne(newPost);
+            res.send(result);  
         })
 
         await client.db("admin").command({ ping: 1 });
