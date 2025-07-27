@@ -32,11 +32,17 @@ async function run() {
         const userCollections = database.collection('users');
         const postCollections = database.collection('posts');
 
-        app.get('/user', async (req, res) => {
+        app.get('/user' , async (req, res) => {
             const email = req.query?.email;
             const query = { email: email }
             const result = await userCollections.findOne(query);
             res.send(result);
+        });
+
+        app.get('/posts/count', async (req, res) => {
+            const email = req.query.email;
+            const count = await postCollections.countDocuments({ authorEmail: email });
+            res.send({ postCount: count });
         });
 
         app.post('/users', async (req, res) => {
@@ -54,7 +60,7 @@ async function run() {
         app.post('/posts', async (req, res) => {
             const newPost = req.body;
             const result = await postCollections.insertOne(newPost);
-            res.send(result);  
+            res.send(result);
         })
 
         await client.db("admin").command({ ping: 1 });
