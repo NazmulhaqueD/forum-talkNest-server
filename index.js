@@ -32,7 +32,7 @@ async function run() {
         const userCollections = database.collection('users');
         const postCollections = database.collection('posts');
 
-        app.get('/user' , async (req, res) => {
+        app.get('/user', async (req, res) => {
             const email = req.query?.email;
             const query = { email: email }
             const result = await userCollections.findOne(query);
@@ -44,6 +44,45 @@ async function run() {
             const count = await postCollections.countDocuments({ authorEmail: email });
             res.send({ postCount: count });
         });
+
+
+
+        app.get('/posts', async (req, res) => {
+            const page = parseInt(req.query.page) || 1;
+            const limit = parseInt(req.query.limit) || 5;
+            const search = req.query.search || '';
+            const tag = req.query.tag || '';
+
+            const filter = {};
+
+            if (search) {
+                filter.$or = [
+                    { title: { $regex: search, $options: 'i' } },
+                    { content: { $regex: search, $options: 'i' } }
+                ];
+            }
+
+            // if (tag) {
+            //     filter.tags = tag;
+            // }
+
+            const posts = await postCollections.find(filter)
+                .sort({ createdAt: -1 })
+                .skip((page - 1) * limit)
+                .limit(limit)
+                .toArray();
+
+            const total = await postCollections.countDocuments(filter);
+
+            res.send({
+                total,
+                currentPage: page,
+                posts
+            });
+        });
+
+
+
 
         app.post('/users', async (req, res) => {
             const newUser = req.body;
