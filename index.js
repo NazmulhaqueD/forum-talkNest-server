@@ -31,6 +31,7 @@ async function run() {
         const database = client.db('talk-nest');
         const userCollections = database.collection('users');
         const postCollections = database.collection('posts');
+        const commentCollections = database.collection('comments');
 
         app.get('/user', async (req, res) => {
             const email = req.query?.email;
@@ -45,8 +46,6 @@ async function run() {
             res.send({ postCount: count });
         });
 
-
-
         app.get('/posts', async (req, res) => {
             const page = parseInt(req.query.page) || 1;
             const limit = parseInt(req.query.limit) || 5;
@@ -57,14 +56,14 @@ async function run() {
 
             if (search) {
                 filter.$or = [
-                    { title: { $regex: search, $options: 'i' } },
-                    { content: { $regex: search, $options: 'i' } }
+                    { postTitle: { $regex: search, $options: 'i' } },
+                    { postDescription: { $regex: search, $options: 'i' } }
                 ];
             }
 
-            // if (tag) {
-            //     filter.tags = tag;
-            // }
+            if (tag) {
+                filter.tag = tag;
+            }
 
             const posts = await postCollections.find(filter)
                 .sort({ date: -1 })
@@ -89,9 +88,27 @@ async function run() {
             res.send(post);
         });
 
+        // Upvote a post
+        app.patch('/posts/:id/upvote', async (req, res) => {
+            const postId = req.params.id;
+            const result = await postCollections.updateOne(
+                { _id: new ObjectId(postId) },
+                { $inc: { upVote: 1 } }
+            );
+            res.send(result);
+        });
 
+        // Downvote a post
+        app.patch('/posts/:id/downvote', async (req, res) => {
+            const postId = req.params.id;
+            const result = await postCollections.updateOne(
+                { _id: new ObjectId(postId) },
+                { $inc: { downVote: 1 } }
+            );
+            res.send(result);
+        });
 
-
+        
         app.post('/users', async (req, res) => {
             const newUser = req.body;
             const existingUser = await userCollections.findOne({ email: newUser?.email });
@@ -109,6 +126,34 @@ async function run() {
             const result = await postCollections.insertOne(newPost);
             res.send(result);
         })
+
+        // comment of post insert
+        app.post('/posts/:id/comment', async (req, res) => {
+            try {
+                const postId = req.params.id;
+                const { comment, userName, userImage } = req.body;
+
+                const commentData = {
+                    postId: postId, 
+                    comment,
+                    userName,
+                    userImage,
+                    createdAt: new Date()
+                };
+
+                const result = await commentCollections.insertOne(commentData);
+
+                res.status(200).json({
+                    message: "Comment added successfully",
+                    insertedId: result.insertedId
+                });
+
+            } catch (error) {
+                console.error("Error inserting comment:", error);
+                res.status(500).json({ message: "Server error" });
+            }
+        });
+
 
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. You successfully connected to MongoDB!");
