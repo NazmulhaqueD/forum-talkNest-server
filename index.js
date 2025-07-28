@@ -46,6 +46,7 @@ async function run() {
             res.send({ postCount: count });
         });
 
+        // main functionality by search, filter, sort, etc
         app.get('/posts', async (req, res) => {
             const page = parseInt(req.query.page) || 1;
             const limit = parseInt(req.query.limit) || 5;
@@ -98,6 +99,19 @@ async function run() {
             res.send(result);
         });
 
+        // specific users post get api
+        app.get('/posts/user/:email', async (req, res) => {
+            const email = req.params.email;
+            const posts = await postCollections.find({ authorEmail: email }).sort({ date: -1 }).toArray();
+            res.send(posts);
+        });
+
+
+
+
+
+
+
         // Downvote a post
         app.patch('/posts/:id/downvote', async (req, res) => {
             const postId = req.params.id;
@@ -108,7 +122,7 @@ async function run() {
             res.send(result);
         });
 
-        
+
         app.post('/users', async (req, res) => {
             const newUser = req.body;
             const existingUser = await userCollections.findOne({ email: newUser?.email });
@@ -120,7 +134,7 @@ async function run() {
             }
         })
 
-        // user's posts api 
+        // user's posts insert api 
         app.post('/posts', async (req, res) => {
             const newPost = req.body;
             const result = await postCollections.insertOne(newPost);
@@ -134,7 +148,7 @@ async function run() {
                 const { comment, userName, userImage } = req.body;
 
                 const commentData = {
-                    postId: postId, 
+                    postId: postId,
                     comment,
                     userName,
                     userImage,
