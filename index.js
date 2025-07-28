@@ -106,6 +106,16 @@ async function run() {
             res.send(posts);
         });
 
+        // GET all comments for a specific post
+        app.get('/comments/:postId', async (req, res) => {
+            const postId = req.params.postId;
+
+            const query = { postId: postId };
+            const comments = await commentCollections.find(query).toArray();
+            res.send(comments);
+        });
+
+
 
 
 
@@ -118,6 +128,22 @@ async function run() {
             const result = await postCollections.updateOne(
                 { _id: new ObjectId(postId) },
                 { $inc: { downVote: 1 } }
+            );
+            res.send(result);
+        });
+
+        app.patch('/comments/report/:id', async (req, res) => {
+            const id = req.params.id;
+            const { feedback } = req.body;
+
+            const result = await commentCollections.updateOne(
+                { _id: new ObjectId(id) },
+                {
+                    $set: {
+                        reported: true,
+                        feedback: feedback
+                    }
+                }
             );
             res.send(result);
         });
@@ -145,13 +171,14 @@ async function run() {
         app.post('/posts/:id/comment', async (req, res) => {
             try {
                 const postId = req.params.id;
-                const { comment, userName, userImage } = req.body;
+                const { comment, userName, userImage, userEmail } = req.body;
 
                 const commentData = {
                     postId: postId,
                     comment,
                     userName,
                     userImage,
+                    userEmail,
                     createdAt: new Date()
                 };
 
