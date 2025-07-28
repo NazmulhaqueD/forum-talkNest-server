@@ -1,6 +1,6 @@
 const express = require('express');
 const cors = require('cors');
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 require('dotenv').config()
 
 
@@ -67,7 +67,7 @@ async function run() {
             // }
 
             const posts = await postCollections.find(filter)
-                .sort({ createdAt: -1 })
+                .sort({ date: -1 })
                 .skip((page - 1) * limit)
                 .limit(limit)
                 .toArray();
@@ -79,6 +79,14 @@ async function run() {
                 currentPage: page,
                 posts
             });
+        });
+
+        app.get('/posts/:id', async (req, res) => {
+            const id = req.params.id;
+            const query = { _id: new ObjectId(id) };
+
+            const post = await postCollections.findOne(query);
+            res.send(post);
         });
 
 
