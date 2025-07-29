@@ -1,7 +1,9 @@
+require('dotenv').config()
 const express = require('express');
 const cors = require('cors');
 const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
-require('dotenv').config()
+const admin = require('firebase-admin');
+const stripe = require('stripe')(process.env.STRIPE_SECRET);
 
 
 const app = express();
@@ -16,7 +18,6 @@ app.use(express.json());
 
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@dbuser.9mw1e0i.mongodb.net/?retryWrites=true&w=majority&appName=dbUser`;
 
-// Create a MongoClient with a MongoClientOptions object to set the Stable API version
 const client = new MongoClient(uri, {
     serverApi: {
         version: ServerApiVersion.v1,
@@ -24,6 +25,46 @@ const client = new MongoClient(uri, {
         deprecationErrors: true,
     }
 });
+
+// Firebase admin initialization
+const serviceAccount = require('./firebaseAdmin.json');
+
+admin.initializeApp({
+    credential: admin.credential.cert(serviceAccount)
+});
+
+// Firebase auth middleware
+function verifyFirebaseToken(req, res, next) {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).send({ message: 'Unauthorized' });
+    }
+    const idToken = authHeader.split('Bearer ')[1];
+    admin
+        .auth()
+        .verifyIdToken(idToken)
+        .then((decodedToken) => {
+            req.user = decodedToken;
+            next();
+        })
+        .catch((error) => {
+            res.status(401).send({ message: 'Unauthorized', error });
+        });
+}
+
+
+
+// Node.js backend example
+
+app.post('/create-payment-intent', async (req, res) => {
+    const { amount } = req.body;
+    const paymentIntent = await stripe.paymentIntents.create({
+        amount,
+        currency: 'usd',
+    });
+    res.send({ clientSecret: paymentIntent.client_secret });
+});
+
 
 async function run() {
     try {
@@ -34,6 +75,22 @@ async function run() {
         const commentCollections = database.collection('comments');
         const tagsCollection = database.collection('tags');
         const announcementCollection = database.collection('announcements');
+        const paymentCollection = database.collection("Payment")
+
+        // custom middleware
+
+
+        app.post('/save-payment',  async (req, res) => {
+            const payment = req.body;
+            const email = req.query.email;
+            const result = await paymentCollection.insertOne(payment);
+            const update = {
+                $set: { isMember: true, badge: 'Gold' }
+            }   
+
+            const updateUser = await userCollections.updateOne({ email: email }, update)
+            res.send({ success: true });
+        });
 
         app.get('/user', async (req, res) => {
             const email = req.query?.email;
@@ -102,7 +159,7 @@ async function run() {
         });
 
         // specific users post get api
-        app.get('/posts/user/:email', async (req, res) => {
+        app.get('/posts/user/:email', verifyFirebaseToken, async (req, res) => {
             const email = req.params.email;
             const posts = await postCollections.find({ authorEmail: email }).sort({ date: -1 }).toArray();
             res.send(posts);
@@ -145,7 +202,7 @@ async function run() {
 
 
         // admin state management
-        app.get('/admin-stats', async (req, res) => {
+        app.get('/admin-stats', verifyFirebaseToken, async (req, res) => {
 
             const postCount = await postCollections.estimatedDocumentCount();
             const commentCount = await commentCollections.estimatedDocumentCount();
@@ -219,7 +276,7 @@ async function run() {
             res.send(result);
         });
 
-        app.patch('/comments/report/:id', async (req, res) => {
+        app.patch('/comments/report/:id', verifyFirebaseToken, async (req, res) => {
             const id = req.params.id;
             const { feedback } = req.body;
 
@@ -236,7 +293,7 @@ async function run() {
         });
 
         // makeAdmin endpoint
-        app.patch('/users/admin/:id', async (req, res) => {
+        app.patch('/users/admin/:id', verifyFirebaseToken, async (req, res) => {
             const id = req.params.id;
 
             const filter = { _id: new ObjectId(id) };
@@ -310,6 +367,7 @@ async function run() {
             }
         });
 
+
         // add Tag endpoint
         app.post('/tags', async (req, res) => {
             const { name } = req.body;
@@ -333,7 +391,7 @@ async function run() {
         });
 
         // reported comment deleted endpoint
-        app.delete('/reported-comments/:id', async (req, res) => {
+        app.delete('/reported-comments/:id', verifyFirebaseToken, async (req, res) => {
             const id = req.params.id;
             try {
                 const result = await commentCollections.deleteOne({ _id: new ObjectId(id) });
