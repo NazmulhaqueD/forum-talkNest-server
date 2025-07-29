@@ -116,6 +116,33 @@ async function run() {
             res.send(comments);
         });
 
+        // GET /reportedComments?page=1&limit=10
+        app.get('/reported-comments', async (req, res) => {
+            try {
+                const page = parseInt(req.query.page) || 1;
+                const limit = parseInt(req.query.limit) || 10;
+                const skip = (page - 1) * limit;
+
+                const total = await commentCollections.countDocuments({ reported: true });
+                const reportedComments = await commentCollections
+                    .find({ reported: true })
+                    .skip(skip)
+                    .limit(limit)
+                    .toArray();
+
+                res.send({
+                    count: total,
+                    page,
+                    limit,
+                    reportedComments
+                });
+            } catch (error) {
+                res.status(500).send({ message: 'Error fetching reported comments', error });
+            }
+        });
+
+
+
         // admin state management
         app.get('/admin-stats', async (req, res) => {
 
@@ -208,6 +235,20 @@ async function run() {
             res.send(result);
         });
 
+        // reportedComment resolve endpoint
+        app.patch('/reported-comments/:id', async (req, res) => {
+            const id = req.params.id;
+            const { status } = req.body;
+            try {
+                const result = await commentCollections.updateOne(
+                    { _id: new ObjectId(id) },
+                    { $set: { status: status || 'resolved', reported: false } }
+                );
+                res.send(result);
+            } catch (error) {
+                res.status(500).send({ message: 'Failed to resolve comment report', error });
+            }
+        });
 
 
         app.post('/users', async (req, res) => {
@@ -269,6 +310,17 @@ async function run() {
 
             const result = await postCollections.deleteOne({ _id: new ObjectId(id) });
             res.send(result);
+        });
+
+        // reported comment deleted endpoint
+        app.delete('/reported-comments/:id', async (req, res) => {
+            const id = req.params.id;
+            try {
+                const result = await commentCollections.deleteOne({ _id: new ObjectId(id) });
+                res.send(result);
+            } catch (error) {
+                res.status(500).send({ message: 'Failed to delete comment', error });
+            }
         });
 
 
