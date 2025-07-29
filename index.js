@@ -133,7 +133,6 @@ async function run() {
         });
 
         // manage user endpoint
-        // GET /users
         app.get('/users', async (req, res) => {
             try {
                 const page = parseInt(req.query.page) || 1;
@@ -195,6 +194,20 @@ async function run() {
             );
             res.send(result);
         });
+
+        // makeAdmin endpoint
+        app.patch('/users/admin/:id', async (req, res) => {
+            const id = req.params.id;
+
+            const filter = { _id: new ObjectId(id) };
+            const updateDoc = {
+                $set: { role: 'admin' }
+            };
+
+            const result = await userCollections.updateOne(filter, updateDoc);
+            res.send(result);
+        });
+
 
 
         app.post('/users', async (req, res) => {
