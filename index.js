@@ -115,6 +115,16 @@ async function run() {
             res.send(comments);
         });
 
+        // admin state management
+        app.get('/admin-stats', async (req, res) => {
+
+            const postCount = await postCollections.estimatedDocumentCount();
+            const commentCount = await commentCollections.estimatedDocumentCount();
+            const userCount = await userCollections.estimatedDocumentCount();
+
+            res.send({ postCount, commentCount, userCount });
+        });
+
 
 
 
@@ -207,8 +217,7 @@ async function run() {
         await client.db("admin").command({ ping: 1 });
         console.log("Pinged your deployment. You successfully connected to MongoDB!");
     } finally {
-        // Ensures that the client will close when you finish/error
-        // await client.close();
+
     }
 }
 run().catch(console.dir);
