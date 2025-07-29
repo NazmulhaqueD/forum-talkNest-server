@@ -126,6 +126,12 @@ async function run() {
             res.send({ postCount, commentCount, userCount });
         });
 
+        // get tags endpoint
+        app.get('/tags', async (req, res) => {
+            const tags = await tagsCollection.find().toArray();
+            res.send(tags);
+        });
+
 
 
 
