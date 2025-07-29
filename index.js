@@ -132,6 +132,37 @@ async function run() {
             res.send(tags);
         });
 
+        // manage user endpoint
+        // GET /users
+        app.get('/users', async (req, res) => {
+            try {
+                const page = parseInt(req.query.page) || 1;
+                const limit = parseInt(req.query.limit) || 10;
+                const search = req.query.search || '';
+
+                const query = search
+                    ? { name: { $regex: search, $options: 'i' } }
+                    : {};
+
+                const totalUsers = await userCollections.countDocuments(query);
+                const users = await userCollections
+                    .find(query)
+                    .skip((page - 1) * limit)
+                    .limit(limit)
+                    .toArray();
+
+                res.send({
+                    users,
+                    totalUsers,
+                    currentPage: page,
+                    totalPages: Math.ceil(totalUsers / limit),
+                });
+            } catch (error) {
+                res.status(500).send({ message: 'Server Error', error });
+            }
+        });
+
+
 
 
 
