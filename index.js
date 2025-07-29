@@ -33,6 +33,7 @@ async function run() {
         const postCollections = database.collection('posts');
         const commentCollections = database.collection('comments');
         const tagsCollection = database.collection('tags');
+        const announcementCollection = database.collection('announcements');
 
         app.get('/user', async (req, res) => {
             const email = req.query?.email;
@@ -189,6 +190,18 @@ async function run() {
         });
 
 
+        app.get('/announcements', async (req, res) => {
+            try {
+                const announcements = await announcementCollection.find().sort({ createdAt: -1 }).toArray();
+                const count = await announcementCollection.countDocuments();
+                res.send({ count, announcements });
+            } catch (error) {
+                console.error('Error fetching announcements:', error);
+                res.status(500).send({ message: 'Failed to fetch announcements' });
+            }
+        });
+
+
 
 
 
@@ -301,6 +314,13 @@ async function run() {
         app.post('/tags', async (req, res) => {
             const { name } = req.body;
             const result = await tagsCollection.insertOne({ name });
+            res.send(result);
+        });
+
+        // POST: Add new announcement
+        app.post('/announcements', async (req, res) => {
+            const newAnnouncement = req.body;
+            const result = await announcementCollection.insertOne(newAnnouncement);
             res.send(result);
         });
 
