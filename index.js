@@ -32,6 +32,7 @@ async function run() {
         const userCollections = database.collection('users');
         const postCollections = database.collection('posts');
         const commentCollections = database.collection('comments');
+        const tagsCollection = database.collection('tags');
 
         app.get('/user', async (req, res) => {
             const email = req.query?.email;
@@ -203,6 +204,13 @@ async function run() {
                 console.error("Error inserting comment:", error);
                 res.status(500).json({ message: "Server error" });
             }
+        });
+
+        // add Tag endpoint
+        app.post('/tags', async (req, res) => {
+            const { name } = req.body;
+            const result = await tagsCollection.insertOne({ name });
+            res.send(result);
         });
 
         // post delete api 
