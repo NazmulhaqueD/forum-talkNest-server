@@ -106,38 +106,58 @@ async function run() {
         });
         // main functionality by search, filter, sort, etc
         app.get('/posts', async (req, res) => {
-            const page = parseInt(req.query.page) || 1;
-            const limit = parseInt(req.query.limit) || 5;
-            const search = req.query.search || '';
-            const tag = req.query.tag || '';
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 5;
+    const search = req.query.search || '';
+    const tag = req.query.tag || '';
 
-            const filter = {};
+    const filter = {};
 
-            if (search) {
-                filter.$or = [
-                    { postTitle: { $regex: search, $options: 'i' } },
-                    { postDescription: { $regex: search, $options: 'i' } }
-                ];
-            }
+    if (search) {
+        filter.$or = [
+            { postTitle: { $regex: search, $options: 'i' } },
+        ];
+    }
 
-            if (tag) {
-                filter.tag = tag;
-            }
+    if (tag && tag !== 'popular') {
+        filter.tag = tag;
+    }
 
-            const posts = await postCollections.find(filter)
-                .sort({ date: -1 })
-                .skip((page - 1) * limit)
-                .limit(limit)
-                .toArray();
+    let postsQuery = postCollections.find(filter);
 
-            const total = await postCollections.countDocuments(filter);
+    if (tag === 'popular') {
+        postsQuery = postCollections.aggregate([
+            { $addFields: { totalVote: { $subtract: ["$upVote", "$downVote"] } } },
+            { $sort: { totalVote: -1} },
+            { $skip: (page - 1) * limit },
+            { $limit: limit }
+        ]);
 
-            res.send({
-                total,
-                currentPage: page,
-                posts
-            });
+        const posts = await postsQuery.toArray();
+        const total = await postCollections.countDocuments(filter);
+
+        return res.send({
+            total,
+            currentPage: page,
+            posts
         });
+    }
+
+    const posts = await postsQuery
+        .sort({ date: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .toArray();
+
+    const total = await postCollections.countDocuments(filter);
+
+    res.send({
+        total,
+        currentPage: page,
+        posts
+    });
+});
+
 
         app.get('/posts/:id', async (req, res) => {
             const id = req.params.id;
