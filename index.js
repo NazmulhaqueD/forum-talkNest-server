@@ -80,13 +80,13 @@ async function run() {
         // custom middleware
 
 
-        app.post('/save-payment',  async (req, res) => {
+        app.post('/save-payment', async (req, res) => {
             const payment = req.body;
             const email = req.query.email;
             const result = await paymentCollection.insertOne(payment);
             const update = {
                 $set: { isMember: true, badge: 'Gold' }
-            }   
+            }
 
             const updateUser = await userCollections.updateOne({ email: email }, update)
             res.send({ success: true });
@@ -104,7 +104,6 @@ async function run() {
             const count = await postCollections.countDocuments({ authorEmail: email });
             res.send({ postCount: count });
         });
-
         // main functionality by search, filter, sort, etc
         app.get('/posts', async (req, res) => {
             const page = parseInt(req.query.page) || 1;
@@ -157,7 +156,6 @@ async function run() {
             );
             res.send(result);
         });
-
         // specific users post get api
         app.get('/posts/user/:email', verifyFirebaseToken, async (req, res) => {
             const email = req.params.email;
@@ -198,9 +196,6 @@ async function run() {
                 res.status(500).send({ message: 'Error fetching reported comments', error });
             }
         });
-
-
-
         // admin state management
         app.get('/admin-stats', verifyFirebaseToken, async (req, res) => {
 
@@ -210,13 +205,11 @@ async function run() {
 
             res.send({ postCount, commentCount, userCount });
         });
-
         // get tags endpoint
         app.get('/tags', async (req, res) => {
             const tags = await tagsCollection.find().toArray();
             res.send(tags);
         });
-
         // manage user endpoint
         app.get('/users', async (req, res) => {
             try {
@@ -245,8 +238,6 @@ async function run() {
                 res.status(500).send({ message: 'Server Error', error });
             }
         });
-
-
         app.get('/announcements', async (req, res) => {
             try {
                 const announcements = await announcementCollection.find().sort({ createdAt: -1 }).toArray();
@@ -256,6 +247,12 @@ async function run() {
                 console.error('Error fetching announcements:', error);
                 res.status(500).send({ message: 'Failed to fetch announcements' });
             }
+        });
+        // GET /comments/count/:postId
+        app.get('/comments/count/:postId', async (req, res) => {
+            const postId = req.params.postId;
+            const count = await commentCollections.countDocuments({ postId });
+            res.send({ count });
         });
 
 
